@@ -1,0 +1,4 @@
+Experiment,Model,Original_Features,Selected_Input_Features,Encoded_Features,CV_Macro_F1,Test_Accuracy,Test_Macro_F1
+With Credit Score,Weighted Decision Tree,85,76,94,0.9912433449232202,0.995423,0.990959
+Without Credit Score,Weighted Logistic Regression,84,75,93,0.7186363465260559,0.751948,0.724798
+Credit Score Only,Unweighted Decision Tree,1,1,1,0.9913390832368243,0.9954226723802103,0.9909592974919703
