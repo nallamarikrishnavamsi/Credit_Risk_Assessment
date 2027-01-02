@@ -1,41 +1,52 @@
-# Multiclass Credit Risk Assessment
+# Multiclass Credit Approval Prediction
 
-A comparative machine learning study of historical credit approval categories (P1--P4), investigating how strongly predictions depend on credit score and whether additional customer features improve classification.
+Classification of customers into four credit approval categories (P1–P4), with a study of how strongly the predictions depend on credit score.
 
-## Experiments and results
+## Key findings
 
-  -----------------------------------------------------------------------------------------------------------
-  Experiment             Selected model                       CV Macro F1     Test accuracy     Test Macro F1
-  ---------------------- ------------------------------ ----------------- ----------------- -----------------
-  With credit score      Weighted Decision Tree                  0.991243            99.54%          0.990959
+- `Credit_Score` alone reaches **0.991 test Macro F1**, the same as a model given all selected features.
+- Without `Credit_Score`, test Macro F1 falls to **0.725**.
+- The approval labels depend heavily on credit score. The label generation process is not documented, so target leakage is **not confirmed**.
 
-  Without credit score   Weighted Logistic Regression            0.718636            75.19%          0.724798
+## Results
 
-  Credit score only      Tuned Decision Tree              See results CSV   See results CSV   See results CSV
-  -----------------------------------------------------------------------------------------------------------
+| Experiment | Selected model | Input features | CV Macro F1 | Test accuracy | Test Macro F1 |
+|---|---|---:|---:|---:|---:|
+| 1. With credit score | Weighted Decision Tree | 76 | 0.991243 | 99.54% | 0.990959 |
+| 2. Without credit score | Weighted Logistic Regression | 75 | 0.718636 | 75.19% | 0.724798 |
+| 3. Credit score only | Unweighted Decision Tree | 1 | 0.991339 | 99.54% | 0.990959 |
 
-The complete comparison is available in [final experiment results](results/final_experiment_comparison.csv). Removing credit score reduced test Macro F1 by approximately 26.62 percentage points. The score-only experiment investigates whether the remaining features add predictive value beyond credit score.
+Experiments 1 and 3 are effectively tied. The selected model families differ between experiments, so this is not a strictly controlled ablation.
+
+### Class-wise test F1
+
+| Class | With score | Without score | Score only |
+|---|---:|---:|---:|
+| P1 | 0.980 | 0.815 | 0.980 |
+| P2 | 1.000 | 0.827 | 1.000 |
+| P3 | 0.984 | 0.473 | 0.984 |
+| P4 | 1.000 | 0.785 | 1.000 |
+
+Without the score, P3 is the hardest class (precision 0.378, recall 0.630). P4 recall is 0.798.
 
 ## Dataset
 
-The dataset contains 51,336 customer records after merging two credit-related tables on `PROSPECTID`. The target is `Approved_Flag`, with four categories: P1, P2, P3 and P4.
+51,336 customer records, obtained by merging two Excel files on `PROSPECTID`, with an 80:20 stratified split (41,068 training, 10,268 test, random state 42).
 
-Data source: [Credit Risk Modelling using Machine Learning](https://github.com/chatterjeesaurabh/Credit-Risk-Modelling-using-Machine-Learning). The notebooks load the source Excel files directly.
+Source: [Credit Risk Modelling using Machine Learning](https://github.com/chatterjeesaurabh/Credit-Risk-Modelling-using-Machine-Learning). The notebooks download the data, so an internet connection is needed.
 
-## Methodology
+## Method
 
--   Replace missing-value placeholders (-99999) with NaN and exclude customer identifiers from model inputs.
--   Use a stratified 80:20 train-test split (random state 42), with 41,068 training and 10,268 test records.
--   Compare original and engineered features, including credit history, delinquency and enquiry information, in the first two experiments.
--   Apply fold-specific imputation, categorical encoding and scaling where appropriate.
--   Compare weighted and unweighted Logistic Regression, Decision Tree, Random Forest and XGBoost classifiers in the first two experiments.
--   Tune shortlisted models using stratified five-fold cross-validation and Macro F1 as the primary selection metric.
--   Evaluate accuracy, class-wise precision, recall, F1 and confusion matrices; examine model interpretability and credit score decision boundaries.
+- Replace the `-99999` placeholder with missing values.
+- Remove redundant and highly incomplete features, and construct credit history, delinquency and enquiry features (experiments 1 and 2).
+- Fit imputation, encoding and scaling inside each training fold.
+- Compare Logistic Regression, Decision Tree, Random Forest and XGBoost, weighted and unweighted (experiments 1 and 2).
+- Tune shortlisted models with stratified 5-fold cross-validation, selecting by Macro F1.
+- Interpret models with coefficients, tree rules and SHAP.
 
 ## Repository structure
 
-``` text
-Credit_Risk_Assessment/
+```text
 ├── notebooks/
 │   ├── 01_Credit_Risk_With_Credit_Score.ipynb
 │   ├── 02_Credit_Risk_Without_Credit_Score.ipynb
@@ -44,30 +55,29 @@ Credit_Risk_Assessment/
 │   ├── final_experiment_comparison.csv
 │   ├── final_classwise_comparison.csv
 │   └── credit_score_decision_ranges.csv
+├── requirements.txt
 └── README.md
 ```
 
-## Reproduce the experiments
+## How to run
 
-Clone the repository:
+Open the notebooks in Google Colab and run them in order. Notebook 1 uses `wget` to download the data.
 
-``` bash
+For local Jupyter:
+
+```bash
 git clone https://github.com/nallamarikrishnavamsi/Credit_Risk_Assessment.git
 cd Credit_Risk_Assessment
+pip install -r requirements.txt
 ```
 
-Open the notebooks in Google Colab or Jupyter and execute cells in order. For local execution, install the dependencies:
+Some results from notebooks 1 and 2 are entered by hand in the later comparison cells. Update them if a rerun produces different numbers.
 
-``` bash
-pip install numpy pandas openpyxl matplotlib seaborn scikit-learn xgboost shap joblib jupyter
-```
+## Limitations
 
-Internet access is required to retrieve the source dataset. The notebooks generate the evaluation tables and visualizations; pretrained model files are not required.
-
-## Key observations and limitations
-
--   Credit score is strongly associated with the historical approval labels. This alone does not establish target leakage; the original label generation process and feature availability must be verified.
--   Without credit score, feature engineering improved six of eight baseline configurations in cross-validation. P3 remained the most challenging category for the selected model.
--   The labels represent approval categories, not observed repayment or default outcomes. The models should not be interpreted as validated default-risk estimators.
--   The test partition was evaluated in earlier project iterations, so it is not a completely untouched holdout. External validation, fairness assessment and validation on customers with genuinely unavailable credit scores remain necessary.
--   Comparisons between different selected model families are not strictly controlled feature ablations.
+- The target is an approval category, not an observed loan default.
+- The test set was used in earlier project versions, so it is not a fully untouched holdout.
+- A single dataset was used, with no external or time-based validation.
+- Hyperparameter searches were limited.
+- Demographic features need a fairness assessment.
+- Performance for customers without a credit score has not been validated separately.
